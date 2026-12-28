@@ -44,11 +44,35 @@
         }
 
         @keyframes popIn {
-            0% { transform: scale(0.85); opacity: 0; }
+            0% { transform: scale(0.88); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
         }
         .animate-pop-in {
-            animation: popIn 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes elegantSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .elegant-ring {
+            animation: elegantSpin 3.2s linear infinite;
+        }
+
+        @keyframes progressFill {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        .animate-progress {
+            animation: progressFill 5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes floatSoft {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float-soft {
+            animation: floatSoft 2.6s ease-in-out infinite;
         }
     </style>
     <script>
@@ -65,6 +89,62 @@
             "Pak Hildan": "6285864834929",
             "Bu Resma": "6282124630149"
         };
+
+        // ==========================================
+        // DATA SISWA LENGKAP (DARI PDF SISWA SMA)
+        // ==========================================
+        const dataSiswa = {
+            "X": [
+                "Agustiar",
+                "Iim Imron",
+                "Alwia Adiparajana Putri",
+                "Annisa",
+                "Ilma Maulida",
+                "Raisa Adawiyah"
+            ],
+            "XI": [
+                "Dika Abdul Rahman",
+                "Galih HR",
+                "Huda Muhammad Najmi",
+                "Kamila Dewi Nursyabani",
+                "Listiani Nurul Padilah",
+                "M. Aryadinata",
+                "Shafta Wildan Safari"
+            ],
+            "XII": [
+                "Abdul Rouf M. Hafidz",
+                "Albani Dwi Antony",
+                "Azril Aulia Bisri",
+                "Dewi Irma",
+                "Gilang Nugraha",
+                "Lisna Nabilatul Asna",
+                "M. Pa'danudin",
+                "Muhammad Fatan",
+                "Naima Khumairo",
+                "Nuraini",
+                "Pia Mawandayani",
+                "Rizki Nurikhsan",
+                "Salman Alfarisi",
+                "Siti Paujiah",
+                "Zahra Putri Khoirunnisa"
+            ]
+        };
+
+        // State absensi siswa aktif
+        let kelasSiswaAktif = "X";
+        let statusAbsenSiswa = {};
+
+        // Inisialisasi default status Hadir untuk semua siswa
+        function initStatusAbsenSiswa() {
+            Object.keys(dataSiswa).forEach(kelas => {
+                if (!statusAbsenSiswa[kelas]) statusAbsenSiswa[kelas] = {};
+                dataSiswa[kelas].forEach(nama => {
+                    if (!statusAbsenSiswa[kelas][nama]) {
+                        statusAbsenSiswa[kelas][nama] = "Hadir";
+                    }
+                });
+            });
+        }
 
         // ==========================================
         // FUNGSI KONTROL LOADING SCREEN (DURASI 5 DETIK)
@@ -84,6 +164,9 @@
                 if (tipe === 'izin') {
                     iconBox.className = "w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-700 border border-amber-300/60 flex items-center justify-center mx-auto mb-4 relative shadow-sm";
                     iconBox.innerHTML = `<div class="absolute inset-0 rounded-2xl border-2 border-amber-400/50 animate-ping"></div><i class="fa-solid fa-envelope-open-text text-2xl animate-pulse"></i>`;
+                } else if (tipe === 'siswa') {
+                    iconBox.className = "w-16 h-16 rounded-2xl bg-sky-500/15 text-sky-700 border border-sky-300/60 flex items-center justify-center mx-auto mb-4 relative shadow-sm";
+                    iconBox.innerHTML = `<div class="absolute inset-0 rounded-2xl border-2 border-sky-400/50 animate-ping"></div><i class="fa-solid fa-user-check text-2xl animate-pulse"></i>`;
                 } else {
                     iconBox.className = "w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-700 border border-emerald-300/60 flex items-center justify-center mx-auto mb-4 relative shadow-sm";
                     iconBox.innerHTML = `<div class="absolute inset-0 rounded-2xl border-2 border-emerald-400/50 animate-ping"></div><i class="fa-solid fa-book-bookmark text-2xl animate-pulse"></i>`;
@@ -319,6 +402,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             today = new Date();
+            initStatusAbsenSiswa();
             
             const dayIndex = today.getDay();
             if (dayIndex >= 1 && dayIndex <= 6) {
@@ -331,12 +415,16 @@
             renderInformasi();
             renderTabHariSemua();
             renderTabelSemuaGuru();
+            renderDaftarAbsenSiswa();
 
             const inputIzinGuru = document.getElementById('izin-nama-guru');
             if(inputIzinGuru) inputIzinGuru.value = guruAktif;
 
             const inputKbmGuru = document.getElementById('kbm-nama-guru');
             if(inputKbmGuru) inputKbmGuru.value = guruAktif;
+
+            const inputAbsenGuru = document.getElementById('absen-nama-guru');
+            if(inputAbsenGuru) inputAbsenGuru.value = guruAktif;
 
             document.addEventListener('click', (e) => {
                 const searchContainer = document.getElementById('search-container');
@@ -346,9 +434,35 @@
                 }
             });
 
-            // Tampilkan Modal Iklan/Pengingat saat pertama kali halaman dimuat
-            tampilkanModalPengingat();
+            // Pastikan modal pengingat tertutup dulu sebelum opening jalan
+            const pengingatModal = document.getElementById('modal-pengingat');
+            if (pengingatModal) pengingatModal.classList.add('hidden');
+
+            // Jalankan animasi opening elegan saat pertama kali membuka website
+            tampilkanOpeningElegan();
         });
+
+        let openingTimeoutId = null;
+
+        function tampilkanOpeningElegan() {
+            const openingModal = document.getElementById('modal-opening');
+            if (openingModal) openingModal.classList.remove('hidden');
+
+            if (openingTimeoutId) clearTimeout(openingTimeoutId);
+            openingTimeoutId = setTimeout(() => {
+                tutupOpeningElegan();
+            }, 5000);
+        }
+
+        function tutupOpeningElegan() {
+            if (openingTimeoutId) {
+                clearTimeout(openingTimeoutId);
+                openingTimeoutId = null;
+            }
+            const openingModal = document.getElementById('modal-opening');
+            if (openingModal) openingModal.classList.add('hidden');
+            tampilkanModalPengingat();
+        }
 
         function tampilkanModalPengingat() {
             const modal = document.getElementById('modal-pengingat');
@@ -411,12 +525,134 @@
                         if(inputIzinGuru) inputIzinGuru.value = guruAktif;
                     }
                 } else if (pageId === 'absen-siswa') {
-                    if(pageAbsenSiswa) pageAbsenSiswa.classList.remove('hidden');
+                    if(pageAbsenSiswa) {
+                        pageAbsenSiswa.classList.remove('hidden');
+                        const inputAbsenGuru = document.getElementById('absen-nama-guru');
+                        if(inputAbsenGuru) inputAbsenGuru.value = guruAktif;
+                        renderDaftarAbsenSiswa();
+                    }
                 } else {
                     if(pageUtama) pageUtama.classList.remove('hidden');
                 }
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }, 100);
+        }
+
+        // ==========================================
+        // FUNGSI ABSEN SISWA (KELAS X, XI, XII)
+        // ==========================================
+        function pilihKelasAbsen(kelas) {
+            kelasSiswaAktif = kelas;
+            renderDaftarAbsenSiswa();
+        }
+
+        function setStatusSiswa(kelas, nama, status) {
+            if (!statusAbsenSiswa[kelas]) statusAbsenSiswa[kelas] = {};
+            statusAbsenSiswa[kelas][nama] = status;
+            renderDaftarAbsenSiswa();
+        }
+
+        function setSemuaHadir() {
+            const siswaList = dataSiswa[kelasSiswaAktif] || [];
+            siswaList.forEach(nama => {
+                statusAbsenSiswa[kelasSiswaAktif][nama] = "Hadir";
+            });
+            renderDaftarAbsenSiswa();
+        }
+
+        function renderDaftarAbsenSiswa() {
+            const tabContainer = document.getElementById('container-tab-kelas');
+            const listContainer = document.getElementById('container-list-siswa');
+            const rekapContainer = document.getElementById('rekap-absen-singkat');
+
+            if (tabContainer) {
+                tabContainer.innerHTML = ["X", "XI", "XII"].map(kls => `
+                    <button onclick="pilihKelasAbsen('${kls}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all ${kelasSiswaAktif === kls ? 'bg-sky-600 text-white shadow-md shadow-sky-600/20' : 'ios-card text-slate-700 hover:bg-white/75'}">
+                        Kelas ${kls} <span class="text-[10px] opacity-85 ml-0.5">(${dataSiswa[kls].length})</span>
+                    </button>
+                `).join('');
+            }
+
+            const siswaList = dataSiswa[kelasSiswaAktif] || [];
+            let countHadir = 0, countIzin = 0, countAlpa = 0;
+
+            if (listContainer) {
+                listContainer.innerHTML = siswaList.map((nama, idx) => {
+                    const st = statusAbsenSiswa[kelasSiswaAktif]?.[nama] || "Hadir";
+                    if (st === "Hadir") countHadir++;
+                    else if (st === "Izin") countIzin++;
+                    else if (st === "Alpa") countAlpa++;
+
+                    const namaEscaped = nama.replace(/'/g, "\\'");
+
+                    return `
+                        <div class="ios-card rounded-2xl p-3 flex flex-col gap-2.5 border border-white/70">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-6 h-6 rounded-lg bg-slate-200/80 text-slate-700 text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                                    <p class="text-xs font-bold text-slate-900 truncate">${nama}</p>
+                                </div>
+                                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
+                                    st === 'Hadir' ? 'bg-emerald-500/15 text-emerald-800 border-emerald-300/60' :
+                                    st === 'Izin' ? 'bg-amber-500/15 text-amber-800 border-amber-300/60' :
+                                    'bg-rose-500/15 text-rose-800 border-rose-300/60'
+                                }">${st}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button onclick="setStatusSiswa('${kelasSiswaAktif}', '${namaEscaped}', 'Hadir')" class="py-1.5 rounded-xl text-[11px] font-bold transition-all ${st === 'Hadir' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white/60 text-slate-600 hover:bg-white/90 border border-white/70'}">Hadir</button>
+                                <button onclick="setStatusSiswa('${kelasSiswaAktif}', '${namaEscaped}', 'Izin')" class="py-1.5 rounded-xl text-[11px] font-bold transition-all ${st === 'Izin' ? 'bg-amber-500 text-white shadow-sm' : 'bg-white/60 text-slate-600 hover:bg-white/90 border border-white/70'}">Izin</button>
+                                <button onclick="setStatusSiswa('${kelasSiswaAktif}', '${namaEscaped}', 'Alpa')" class="py-1.5 rounded-xl text-[11px] font-bold transition-all ${st === 'Alpa' ? 'bg-rose-600 text-white shadow-sm' : 'bg-white/60 text-slate-600 hover:bg-white/90 border border-white/70'}">Alpa</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            if (rekapContainer) {
+                rekapContainer.innerHTML = `
+                    <span class="text-emerald-700 font-bold">Hadir: ${countHadir}</span> &bull;
+                    <span class="text-amber-700 font-bold">Izin: ${countIzin}</span> &bull;
+                    <span class="text-rose-700 font-bold">Alpa: ${countAlpa}</span>
+                `;
+            }
+        }
+
+        async function simpanAbsenSiswa() {
+            const namaGuru = document.getElementById('absen-nama-guru')?.value || guruAktif;
+            const kelas = kelasSiswaAktif;
+            const siswaList = dataSiswa[kelas] || [];
+
+            const t = today || new Date();
+            const tanggalHariIni = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+
+            const records = siswaList.map(nama => ({
+                tanggal: tanggalHariIni,
+                kelas: kelas,
+                nama_siswa: nama,
+                status: statusAbsenSiswa[kelas]?.[nama] || "Hadir",
+                nama_guru: namaGuru
+            }));
+
+            tampilkanLoading(
+                `Menyimpan Absen Kelas ${kelas}...`,
+                `Sedang merekam kehadiran ${siswaList.length} siswa ke database Supabase...`,
+                'siswa',
+                async function() {
+                    try {
+                        const { error } = await _supabase
+                            .from('absen_siswa')
+                            .insert(records);
+
+                        if (error) {
+                            alert('Gagal menyimpan absen siswa ke Supabase: ' + error.message);
+                        } else {
+                            tampilkanHalamanSukses(`Absensi ${siswaList.length} siswa Kelas ${kelas} berhasil disimpan ke database SMA.`);
+                        }
+                    } catch (err) {
+                        alert('Terjadi kesalahan koneksi ke server.');
+                    }
+                }
+            );
         }
 
         function filterGuru(keyword) {
@@ -477,6 +713,9 @@
 
             const inputKbmGuru = document.getElementById('kbm-nama-guru');
             if(inputKbmGuru) inputKbmGuru.value = namaGuru;
+
+            const inputAbsenGuru = document.getElementById('absen-nama-guru');
+            if(inputAbsenGuru) inputAbsenGuru.value = namaGuru;
 
             const t = today || new Date();
             const year = t.getFullYear();
@@ -700,7 +939,7 @@
                             return;
                         }
 
-                        const pesanWaResmi = `*SURAT PENGAJUAN IZIN MENGAJAR* %0aPortal Guru - SMA PUNYE GAYE %0a---------------------------------- %0aKepada Yth. ${penerima}, %0a%0aDengan hormat, saya yang bertanda tangan di bawah ini: %0a%0a👤 *Nama Guru:* ${namaGuru} %0a📌 *Jenis Izin:* ${jenisIzin} %0a📅 *Tanggal:* ${tanggalHariIni} %0a💬 *Keterangan:* ${keterangan} %0a📚 *Tugas untuk Murid:* ${statusTugas} %0a---------------------------------- %0aDemikian pemberitahuan ini saya sampaikan agar dapat dimaklumi. Mohon bantuan untuk penyesuaian jadwal/piket kelas. Terima kasih. %0a%0a_Hormat saya,%0a${namaGuru}_`;
+                        const pesanWaResmi = `*SURAT PENGAJUAN IZIN MENGAJAR* %0aPortal Guru - SMA PUNYE GAYE %0a---------------------------------- %0aKepada Yth. ${penerima}, %0a%0aDengan hormat, saya yang bertanda tangan di bawah ini: %0a%0a👤 *Nama Guru:* ${namaGuru} %0a📌 *Jenis Izin:* ${jenisIzin} %0a📅 *Tanggal:* ${tanggalHariIni} %0a📝 *Keterangan:* ${keterangan} %0a📚 *Tugas untuk Murid:* ${statusTugas} %0a---------------------------------- %0aDemikian pemberitahuan ini saya sampaikan agar dapat dimaklumi. Mohon bantuan untuk penyesuaian jadwal/piket kelas. Terima kasih. %0a%0a_Hormat saya,%0a${namaGuru}_`;
 
                         const nomorTujuan = kontakGuruPiket[penerima];
                         const urlWa = `https://wa.me/${nomorTujuan}?text=${pesanWaResmi}`;
@@ -716,7 +955,7 @@
             );
         }
 
-        // FUNGSI TAMPILKAN KARTU SUKSES (Khusus KBM)
+        // FUNGSI TAMPILKAN KARTU SUKSES
         function tampilkanHalamanSukses(teksInfo) {
             document.getElementById('page-utama').classList.add('hidden');
             document.getElementById('page-kbm').classList.add('hidden');
@@ -737,8 +976,34 @@
         <div class="absolute -bottom-24 left-1/4 w-80 h-80 rounded-full bg-teal-200/40 blur-3xl"></div>
     </div>
 
+    <!-- ANIMASI OPENING ELEGAN -->
+    <div id="modal-opening" class="fixed inset-0 bg-slate-200/90 backdrop-blur-xl z-[60] hidden flex items-center justify-center p-4">
+        <div class="ios-glass rounded-[2rem] p-7 max-w-xs w-full text-center space-y-5 animate-pop-in border border-white/85 shadow-2xl">
+            <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
+                <!-- Ring gradien berputar halus -->
+                <div class="absolute inset-0 rounded-full border-2 border-transparent border-t-emerald-600 border-r-teal-500/60 elegant-ring"></div>
+                <div class="absolute inset-1.5 rounded-full border border-emerald-400/30"></div>
+                <!-- Emblem kaca -->
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-lg shadow-emerald-600/25 animate-float-soft">
+                    <i class="fa-solid fa-graduation-cap text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <p class="text-[10px] font-extrabold tracking-[0.2em] text-emerald-800 uppercase">SMA PUNYE GAYE</p>
+                <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Portal Guru</h2>
+                <p class="text-[11px] text-slate-600">Menyiapkan ruang kerja digital...</p>
+            </div>
+
+            <!-- Indikator progres halus -->
+            <div class="w-full h-1.5 rounded-full bg-white/60 overflow-hidden border border-white/70">
+                <div class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-600 animate-progress"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL POP-UP PENGINGAT (IKLAN / PENGUMUMAN UTAMA SEBELUM MASUK PORTAL) -->
-    <div id="modal-pengingat" class="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div id="modal-pengingat" class="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
         <div class="ios-glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4 animate-pop-in border border-white/80 shadow-2xl">
             <div class="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-700 border border-amber-300/60 flex items-center justify-center mx-auto shadow-sm">
                 <i class="fa-solid fa-triangle-exclamation text-2xl animate-pulse"></i>
@@ -819,7 +1084,7 @@
                         <span class="flex items-center gap-2.5">
                             <i class="fa-solid fa-user-check w-4 text-sky-600"></i> Absen Siswa
                         </span>
-                        <span class="text-[9px] font-bold text-slate-500 bg-white/70 px-2 py-0.5 rounded-lg border border-white/70">Nonaktif</span>
+                        <span class="text-[9px] font-bold text-sky-700 bg-sky-500/15 px-2 py-0.5 rounded-lg border border-sky-300/60">Aktif</span>
                     </button>
                     <button onclick="switchPage('informasi')" class="w-full text-left px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-slate-800 hover:bg-white/80 hover:text-emerald-800 transition-all flex items-center gap-2.5">
                         <i class="fa-solid fa-bullhorn w-4 text-emerald-600"></i> Informasi Sekolah
@@ -840,13 +1105,13 @@
             </div>
         </div>
 
-        <!-- MODAL SUKSES TERSIMPAN DI SUPABASE (KHUSUS KBM) -->
+        <!-- MODAL SUKSES TERSIMPAN DI SUPABASE -->
         <div id="modal-sukses" class="space-y-4 text-center hidden py-4">
             <div class="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-700 border border-emerald-300/60 flex items-center justify-center mx-auto mb-2 animate-bounce shadow-sm">
                 <i class="fa-solid fa-circle-check text-3xl"></i>
             </div>
             <div>
-                <h2 class="text-sm font-extrabold text-slate-900">Berhasil Tersimpan di Supabase!</h2>
+                <h2 class="text-sm font-extrabold text-slate-900">Berhasil Tersimpan di Server SMA!</h2>
                 <p id="sukses-subteks" class="text-[11px] text-slate-600 mt-1">Data Anda telah tercatat secara aman di sistem sekolah.</p>
             </div>
             
@@ -913,40 +1178,49 @@
                         <p class="text-[10px] text-slate-600">Ajukan izin/sakit</p>
                     </div>
                 </button>
-                <button onclick="switchPage('absen-siswa')" class="col-span-2 ios-card hover:bg-white/75 p-3 rounded-2xl text-left transition-all group flex items-center justify-between gap-2 active:scale-95 opacity-85">
+                <button onclick="switchPage('absen-siswa')" class="col-span-2 ios-card hover:bg-white/75 p-3 rounded-2xl text-left transition-all group flex items-center justify-between gap-2 active:scale-95">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-8 h-8 rounded-xl bg-slate-500/15 text-slate-600 border border-slate-300/60 flex items-center justify-center shrink-0">
+                        <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-700 border border-sky-300/60 flex items-center justify-center shrink-0">
                             <i class="fa-solid fa-user-check text-xs"></i>
                         </div>
                         <div class="min-w-0">
-                            <p class="text-xs font-bold text-slate-800 truncate">Absen Siswa (Kelas X, XI, XII)</p>
-                            <p class="text-[10px] text-slate-500 truncate">Masih dalam pengembangan</p>
+                            <p class="text-xs font-bold text-slate-900 group-hover:text-sky-700 transition-colors truncate">Absen Siswa (Kelas X, XI, XII)</p>
+                            <p class="text-[10px] text-slate-600 truncate">Catat kehadiran siswa: Hadir, Izin, Alpa</p>
                         </div>
                     </div>
-                    <i class="fa-solid fa-lock text-xs text-slate-400 shrink-0"></i>
+                    <i class="fa-solid fa-chevron-right text-xs text-sky-600 shrink-0"></i>
                 </button>
             </div>
         </div>
 
-        <!-- HALAMAN ABSEN SISWA (MENU ADA, BELUM BISA DIPAKAI) -->
-        <div id="page-absen-siswa" class="space-y-4 hidden">
+        <!-- HALAMAN ABSEN SISWA (AKTIF & LENGKAP) -->
+        <div id="page-absen-siswa" class="space-y-3.5 hidden">
             <div class="flex items-center justify-between mb-1">
                 <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Absen Siswa</h2>
                 <button onclick="switchPage('utama')" class="text-xs text-emerald-700 hover:underline font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Kembali</button>
             </div>
 
-            <div class="ios-card rounded-3xl p-6 text-center space-y-3 border border-white/80">
-                <div class="w-16 h-16 rounded-2xl bg-slate-500/15 text-slate-700 border border-slate-300/60 flex items-center justify-center mx-auto shadow-sm">
-                    <i class="fa-solid fa-lock text-2xl"></i>
-                </div>
-                <h3 class="text-sm font-extrabold text-slate-900">Fitur Absen Siswa Belum Bisa Dipakai</h3>
-                <p class="text-[11px] text-slate-600 leading-relaxed">
-                    Menu <strong>Absen Siswa</strong> (Kelas X, XI, XII dengan status Hadir, Izin, Alpa) sudah ditampilkan di portal, namun untuk saat ini belum diaktifkan penggunaannya.
-                </p>
+            <div>
+                <label class="block text-slate-700 mb-1 text-[11px] font-semibold">Guru Pengabsen</label>
+                <input type="text" id="absen-nama-guru" readonly class="w-full bg-white/35 border border-white/60 rounded-2xl px-3.5 py-2 text-xs text-slate-600">
             </div>
 
-            <button onclick="switchPage('utama')" class="w-full bg-emerald-600/95 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-2xl transition-all shadow-lg shadow-emerald-600/20 text-xs active:scale-95">
-                Kembali ke Beranda Utama
+            <!-- Pilihan Kelas -->
+            <div id="container-tab-kelas" class="flex gap-2"></div>
+
+            <!-- Info Rekap & Tombol Semua Hadir -->
+            <div class="flex items-center justify-between px-1">
+                <p id="rekap-absen-singkat" class="text-[10px] text-slate-700"></p>
+                <button onclick="setSemuaHadir()" class="text-[10px] font-bold text-sky-700 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-300/60 px-2.5 py-1 rounded-xl transition-all">
+                    <i class="fa-solid fa-check-double mr-1"></i> Semua Hadir
+                </button>
+            </div>
+
+            <!-- Daftar Siswa -->
+            <div id="container-list-siswa" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+
+            <button onclick="simpanAbsenSiswa()" class="w-full bg-sky-600/95 hover:bg-sky-600 text-white font-extrabold py-3 rounded-2xl transition-all shadow-lg shadow-sky-600/20 flex items-center justify-center gap-1.5 text-xs active:scale-95">
+                <i class="fa-solid fa-database"></i> Simpan Absen Siswa ke Server SMA
             </button>
         </div>
 
