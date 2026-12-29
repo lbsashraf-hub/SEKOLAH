@@ -106,7 +106,7 @@
             border-color: #e6be6a;
         }
 
-        /* Bingkai Abstrak Kayu & Emas (tanpa sudut lancip shuriken) */
+        /* Bingkai Abstrak Kayu & Emas */
         .arabesque-frame {
             position: relative;
         }
@@ -740,6 +740,19 @@
                 if (el) el.value = namaGuru;
             });
 
+            // Penyesuaian istilah Arab guru (Muzakkar / Muannats) di Form Izin
+            const isPerempuan = /\b(hj\.?|ibu|bu|siti|mutiara|sofa|dina|nuryanti|fitria|resma|hanifah)\b/i.test(namaGuru);
+            const gelarArabEl = document.getElementById('izin-gelar-arab');
+            const maknaGuruEl = document.getElementById('izin-makna-guru');
+            if (gelarArabEl) {
+                gelarArabEl.textContent = isPerempuan ? "مُدَرِّسَةٌ / مُعَلِّمَةٌ" : "مُدَرِّسٌ / مُعَلِّمٌ";
+            }
+            if (maknaGuruEl) {
+                maknaGuruEl.textContent = isPerempuan
+                    ? "اَلْمُعَلِّمَةُ سِرَاجُ الْأُمَّةِ — Guru perempuan adalah pelita umat."
+                    : "اَلْمُعَلِّمُ سِرَاجُ الْأُمَّةِ — Guru adalah pelita umat.";
+            }
+
             const t = today || new Date();
             const dateString = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
             const qrData = `ABSEN-GURU|${namaGuru}|${dateString}|SECURE-TOKEN-9821`;
@@ -948,7 +961,7 @@
                             return;
                         }
 
-                        const pesanWaResmi = `*SURAT PENGAJUAN IZIN MENGAJAR* %0aPortal Guru - SMA PUNYE GAYE %0a---------------------------------- %0aKepada Yth. ${penerima}, %0a%0aDengan hormat, saya yang bertanda tangan di bawah ini: %0a%0a*Nama Guru:* ${namaGuru} %0a*Jenis Izin:* ${jenisIzin} %0a*Tanggal:* ${tanggalHariIni} %0a*Keterangan:* ${keterangan} %0a*Tugas untuk Murid:* ${statusTugas} %0a---------------------------------- %0aDemikian pemberitahuan ini saya sampaikan agar dapat dimaklumi. Terima kasih. %0a%0a_Hormat saya,%0a${namaGuru}_`;
+                        const pesanWaResmi = `*SURAT PENGAJUAN IZIN MENGAJAR* %0aPortal Guru - SMA PUNYE GAYE %0aاَلْمُعَلِّمُ سِرَاجُ الْأُمَّةِ %0a---------------------------------- %0aKepada Yth. ${penerima}, %0a%0aDengan hormat, saya yang bertanda tangan di bawah ini: %0a%0a*Nama Guru:* ${namaGuru} %0a*Jenis Izin:* ${jenisIzin} %0a*Tanggal:* ${tanggalHariIni} %0a*Keterangan:* ${keterangan} %0a*Tugas untuk Murid:* ${statusTugas} %0a---------------------------------- %0aDemikian pemberitahuan ini saya sampaikan agar dapat dimaklumi. Terima kasih. %0a%0a_Hormat saya,%0a${namaGuru}_`;
                         const nomorTujuan = kontakGuruPiket[penerima];
                         window.location.href = `https://wa.me/${nomorTujuan}?text=${pesanWaResmi}`;
 
@@ -1270,6 +1283,13 @@
             <div class="flex items-center justify-between mb-1">
                 <h2 class="text-xs sm:text-sm font-extrabold text-amber-50 uppercase tracking-wider">Form Pengajuan Izin</h2>
                 <button onclick="switchPage('utama')" class="text-xs text-amber-300 hover:underline font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Kembali</button>
+            </div>
+            <div class="wood-card rounded-2xl p-3.5 text-center space-y-1 border border-amber-400/40">
+                <p class="text-[9px] uppercase tracking-widest text-amber-300/85 font-bold">
+                    <i class="fa-solid fa-star-and-crescent mr-1"></i> Kedudukan Guru
+                </p>
+                <p id="izin-gelar-arab" class="font-arabic text-xl text-amber-300 leading-snug">مُدَرِّسٌ / مُعَلِّمٌ</p>
+                <p id="izin-makna-guru" class="font-arabic text-xl text-amber-200 leading-relaxed">اَلْمُعَلِّمُ سِرَاجُ الْأُمَّةِ — Guru adalah pelita umat.</p>
             </div>
             <div class="wood-card rounded-2xl p-3.5 text-[11px] sm:text-xs text-amber-100/90 space-y-1">
                 <p class="font-bold text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-list"></i> Ketentuan Pengajuan Izin</p>
