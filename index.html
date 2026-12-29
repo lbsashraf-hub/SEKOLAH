@@ -55,6 +55,7 @@
         .font-arabic {
             font-family: 'Amiri', serif;
             direction: rtl;
+            unicode-bidi: isolate;
         }
 
         /* Panel Kayu Berukir */
@@ -139,6 +140,12 @@
             background: linear-gradient(135deg, #daa84b 0%, #ad7928 100%);
         }
 
+        .gold-logo-box {
+            background: linear-gradient(145deg, #f3d488 0%, #c9963b 52%, #8e5f1b 100%);
+            border: 2px solid rgba(254, 243, 199, 0.85);
+            box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 250, 230, 0.75);
+        }
+
         @keyframes popIn {
             0% { transform: scale(0.92); opacity: 0; }
             100% { transform: scale(1); opacity: 1; }
@@ -190,7 +197,7 @@
         // ==========================================
         const daftarMahfudzot = [
             {
-                arab: "اُطْلُبِ الْعِلْمَ مِنَ الْمَهْدِ إِلَى اللَّحْدِ",
+                arab: "اُطلُبوا العِلمَ مِنَ المَهدِ إلَی اللَّحْدِ",
                 latin: "Uthlubul 'ilma minal mahdi ilal lahdi",
                 arti: "Tuntutlah ilmu sejak dari buaian hingga ke liang lahat."
             },
@@ -208,6 +215,61 @@
                 arab: "اَلْأَدَبُ فَوْقَ الْعِلْمِ",
                 latin: "Al-adabu fauqal 'ilmi",
                 arti: "Adab (akhlak) lebih utama daripada sekadar ilmu."
+            }
+        ];
+
+        // ==========================================
+        // TUGAS SEORANG GURU DALAM BAHASA ARAB (KHUSUS KBM)
+        // ==========================================
+        const daftarTugasGuru = [
+            {
+                arab: "وَاجِبُ الْمُعَلِّمِ تَحْضِيرُ الدَّرْسِ وَتَقْوِيمُ الْفَهْمِ",
+                latin: "Wājibul mu'allimi tahdhīrud darsi wa taqwīmul fahmi",
+                arti: "Tugas guru adalah menyiapkan pelajaran dan mengevaluasi pemahaman."
+            }
+        ];
+
+        // ==========================================
+        // NASEHAT GURU YANG MEMEDULIKAN MURID (KHUSUS ABSEN SISWA)
+        // ==========================================
+        const daftarNasehatMurid = [
+            {
+                arab: "أَبْنَائِي، حُضُورُكُمْ أَمَانَةٌ وَاهْتِمَامِي بِكُمْ مَحَبَّةٌ",
+                arti: "Anak-anakku, kehadiran kalian adalah amanah dan kepedulianku pada kalian adalah kasih sayang."
+            },
+            {
+                arab: "لَا يَغِيبُ عَنِّي أَحَدٌ، فَكُلُّ طَالِبٍ فِي قَلْبِي وَعَيْنِي",
+                arti: "Tak seorang pun luput dariku; setiap murid ada di hati dan perhatianku."
+            },
+            {
+                arab: "إِنْ تَعِبْتُمْ أَوْ ضَلَلْتُمْ، فَيَدُ مُعَلِّمِكُمْ مَمْدُودَةٌ لَكُمْ",
+                arti: "Jika kalian lelah atau tersesat, uluran tangan guru kalian selalu siap menuntun."
+            },
+            {
+                arab: "بِالصِّدْقِ وَالِاجْتِهَادِ تَبْنُونَ مُسْتَقْبَلَكُمْ وَأَنَا مَعَكُمْ",
+                arti: "Dengan kejujuran dan kesungguhan kalian membangun masa depan, dan aku bersama kalian."
+            }
+        ];
+
+        // ==========================================
+        // MAHFUDZOT SEMANGAT DALAM MENGAJAR (KHUSUS SEMUA JADWAL)
+        // ==========================================
+        const daftarMahfudzotMengajar = [
+            {
+                arab: "كُلُّ حِصَّةٍ تُلْقِيهَا بِإِخْلَاصٍ تَبْنِي جِيلًا",
+                arti: "Setiap jam mengajar yang engkau sampaikan dengan ikhlas sedang membangun satu generasi."
+            },
+            {
+                arab: "اَلْهِمَّةُ الْعَالِيَةُ فِي التَّعْلِيمِ تُحْيِي الْعُقُولَ",
+                arti: "Semangat yang tinggi dalam mengajar menghidupkan akal-akal murid."
+            },
+            {
+                arab: "لَا تَفْتُرْ عَنِ الْعَطَاءِ، فَأَثَرُ الْمُعَلِّمِ بَاقٍ",
+                arti: "Jangan pernah kendur memberi, karena bekas seorang guru akan selalu abadi."
+            },
+            {
+                arab: "بِالصَّبْرِ وَالْعَزِيمَةِ تَصِيرُ الرِّسَالَةُ نُورًا",
+                arti: "Dengan sabar dan tekad kuat, risalah mengajar menjadi cahaya."
             }
         ];
 
@@ -452,6 +514,10 @@
         let guruAktif = "H. Ashraf Nur Ramadhan S.sos";
         let hariSemuaAktif = "Senin";
         let mahfudzotIndex = 0;
+        let tugasGuruIndex = 0;
+        let nasehatMuridIndex = 0;
+        let mahfudzotMengajarIndex = 0;
+        let halamanAktif = "utama";
 
         function renderMahfudzotBanner() {
             const item = daftarMahfudzot[mahfudzotIndex % daftarMahfudzot.length];
@@ -463,15 +529,73 @@
             if (artiEl) artiEl.textContent = item.arti;
         }
 
-        function gantiMahfudzot() {
-            mahfudzotIndex = (mahfudzotIndex + 1) % daftarMahfudzot.length;
-            renderMahfudzotBanner();
+        function renderTugasGuruBanner() {
+            const item = daftarTugasGuru[tugasGuruIndex % daftarTugasGuru.length];
+            const arabEl = document.getElementById('tugas-guru-arab');
+            const latinEl = document.getElementById('tugas-guru-latin');
+            const artiEl = document.getElementById('tugas-guru-arti');
+            if (arabEl) arabEl.textContent = item.arab;
+            if (latinEl) latinEl.textContent = `“${item.latin}”`;
+            if (artiEl) artiEl.textContent = item.arti;
+        }
+
+        function renderNasehatMuridBanner() {
+            const item = daftarNasehatMurid[nasehatMuridIndex % daftarNasehatMurid.length];
+            const arabEl = document.getElementById('nasehat-murid-arab');
+            const artiEl = document.getElementById('nasehat-murid-arti');
+            if (arabEl) arabEl.textContent = item.arab;
+            if (artiEl) artiEl.textContent = item.arti;
+        }
+
+        function renderMahfudzotMengajarBanner() {
+            const item = daftarMahfudzotMengajar[mahfudzotMengajarIndex % daftarMahfudzotMengajar.length];
+            const arabEl = document.getElementById('mahfudzot-mengajar-arab');
+            const artiEl = document.getElementById('mahfudzot-mengajar-arti');
+            if (arabEl) arabEl.textContent = item.arab;
+            if (artiEl) artiEl.textContent = item.arti;
+        }
+
+        function sinkronkanBannerAtas() {
+            const bannerMahfudzot = document.getElementById('banner-mahfudzot');
+            const bannerTugasGuru = document.getElementById('banner-tugas-guru');
+            const bannerNasehat = document.getElementById('banner-nasehat-murid');
+            const bannerMengajar = document.getElementById('banner-mahfudzot-mengajar');
+
+            const diKbm = halamanAktif === 'kbm';
+            const diAbsenSiswa = halamanAktif === 'absen-siswa';
+            const diSemuaJadwal = halamanAktif === 'semua-jadwal';
+            const sembunyikanMahfudzot = diKbm || diAbsenSiswa || diSemuaJadwal || halamanAktif === 'izin';
+
+            if (bannerMahfudzot) bannerMahfudzot.classList.toggle('hidden', sembunyikanMahfudzot);
+            if (bannerTugasGuru) bannerTugasGuru.classList.toggle('hidden', !diKbm);
+            if (bannerNasehat) bannerNasehat.classList.toggle('hidden', !diAbsenSiswa);
+            if (bannerMengajar) bannerMengajar.classList.toggle('hidden', !diSemuaJadwal);
+        }
+
+        function gantiBannerAtas() {
+            if (halamanAktif === 'kbm') {
+                tugasGuruIndex = (tugasGuruIndex + 1) % daftarTugasGuru.length;
+                renderTugasGuruBanner();
+            } else if (halamanAktif === 'absen-siswa') {
+                nasehatMuridIndex = (nasehatMuridIndex + 1) % daftarNasehatMurid.length;
+                renderNasehatMuridBanner();
+            } else if (halamanAktif === 'semua-jadwal') {
+                mahfudzotMengajarIndex = (mahfudzotMengajarIndex + 1) % daftarMahfudzotMengajar.length;
+                renderMahfudzotMengajarBanner();
+            } else {
+                mahfudzotIndex = (mahfudzotIndex + 1) % daftarMahfudzot.length;
+                renderMahfudzotBanner();
+            }
         }
 
         window.addEventListener('DOMContentLoaded', () => {
             today = new Date();
             initStatusAbsenSiswa();
             renderMahfudzotBanner();
+            renderTugasGuruBanner();
+            renderNasehatMuridBanner();
+            renderMahfudzotMengajarBanner();
+            sinkronkanBannerAtas();
 
             const dayIndex = today.getDay();
             hariSemuaAktif = (dayIndex >= 1 && dayIndex <= 6) ? daftarHari[dayIndex - 1] : "Senin";
@@ -542,6 +666,10 @@
             }
         }
 
+        function toggleMenu() {
+            toggleSidebar();
+        }
+
         function switchPage(pageId) {
             const pages = ['page-utama', 'page-informasi', 'page-semua-jadwal', 'page-kbm', 'page-izin', 'page-absen-siswa', 'modal-sukses'];
             const sidebar = document.getElementById('sidebar-menu');
@@ -563,6 +691,9 @@
                     'absen-siswa': 'page-absen-siswa',
                     'utama': 'page-utama'
                 };
+                halamanAktif = mapPage[pageId] ? pageId : 'utama';
+                sinkronkanBannerAtas();
+
                 const target = document.getElementById(mapPage[pageId] || 'page-utama');
                 if (target) target.classList.remove('hidden');
 
@@ -740,17 +871,16 @@
                 if (el) el.value = namaGuru;
             });
 
-            // Penyesuaian istilah Arab guru (Muzakkar / Muannats) di Form Izin
             const isPerempuan = /\b(hj\.?|ibu|bu|siti|mutiara|sofa|dina|nuryanti|fitria|resma|hanifah)\b/i.test(namaGuru);
-            const gelarArabEl = document.getElementById('izin-gelar-arab');
-            const maknaGuruEl = document.getElementById('izin-makna-guru');
-            if (gelarArabEl) {
-                gelarArabEl.textContent = isPerempuan ? "مُدَرِّسَةٌ / مُعَلِّمَةٌ" : "مُدَرِّسٌ / مُعَلِّمٌ";
+            const arabGuruEl = document.getElementById('izin-arab-guru');
+            const artiGuruEl = document.getElementById('izin-arti-guru');
+            if (arabGuruEl) {
+                arabGuruEl.textContent = isPerempuan ? "اَلْمُعَلِّمَةُ سِرَاجُ الْأُمَّةِ" : "اَلْمُعَلِّمُ سِرَاجُ الْأُمَّةِ";
             }
-            if (maknaGuruEl) {
-                maknaGuruEl.textContent = isPerempuan
-                    ? "اَلْمُعَلِّمَةُ سِرَاجُ الْأُمَّةِ — Guru perempuan adalah pelita umat."
-                    : "اَلْمُعَلِّمُ سِرَاجُ الْأُمَّةِ — Guru adalah pelita umat.";
+            if (artiGuruEl) {
+                artiGuruEl.textContent = isPerempuan
+                    ? "Guru perempuan adalah pelita umat."
+                    : "Guru adalah pelita umat.";
             }
 
             const t = today || new Date();
@@ -921,7 +1051,7 @@
                         if (error) {
                             alert('Gagal menyimpan ke Supabase: ' + error.message);
                         } else {
-                            tampilkanHalamanSukses("Data pengisian KBM berhasil disimpan secara aman ke database Supabase.");
+                            tampilkanHalamanSukses("Data pengisian KBM berhasil disimpan secara aman ke database SMA.");
                             document.getElementById('kbm-mapel').value = '';
                             document.getElementById('kbm-materi').value = '';
                         }
@@ -986,21 +1116,28 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-start relative overflow-x-hidden">
 
-    <!-- ANIMASI OPENING TEMA KAYU & MAHFUDZOT -->
-    <div id="modal-opening" class="fixed inset-0 bg-black/75 backdrop-blur-md z-[60] hidden flex items-center justify-center p-4">
-        <div class="wood-panel arabesque-frame rounded-[2rem] p-6 sm:p-7 max-w-sm w-full text-center space-y-4 animate-pop-in">
-            <div class="relative w-20 h-20 mx-auto flex items-center justify-center">
-                <div class="absolute inset-0 rounded-full border-2 border-transparent border-t-amber-300 border-r-amber-500/60 elegant-ring"></div>
-                <div class="w-14 h-14 rounded-2xl brass-btn flex items-center justify-center animate-float-soft">
-                    <i class="fa-solid fa-mosque text-2xl"></i>
+    <!-- ANIMASI OPENING TEMA KAYU & TUGAS GURU -->
+    <div id="modal-opening" class="fixed inset-0 z-[60] hidden flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+        <div class="wood-panel arabesque-frame w-full max-w-sm space-y-4 rounded-[2rem] p-6 text-center animate-pop-in sm:p-7">
+            <div class="relative mx-auto flex h-20 w-20 items-center justify-center">
+                <div class="elegant-ring absolute inset-0 rounded-full border-2 border-transparent border-t-amber-300 border-r-amber-500/60"></div>
+                <div class="gold-logo-box animate-float-soft flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl">
+                    <img
+                        src="./logo-sma-annur.png"
+                        alt="Logo SMA An-Nur"
+                        class="h-full w-full object-contain p-1.5"
+                        onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                    >
+                    <i class="fa-solid fa-mosque hidden text-2xl text-[#2a1810]" aria-hidden="true"></i>
                 </div>
             </div>
 
             <div class="space-y-1">
                 <p class="text-[10px] font-extrabold tracking-[0.2em] text-amber-300 uppercase">SMA PUNYE GAYE</p>
                 <h2 class="text-base font-extrabold text-amber-50">Portal Guru</h2>
-                <p class="font-arabic text-xl text-amber-200 leading-relaxed pt-1">اُطْلُبِ الْعِلْمَ مِنَ الْمَهْدِ إِلَى اللَّحْدِ</p>
-                <p class="text-[10px] text-amber-100/75 italic">Tuntutlah ilmu sejak buaian hingga liang lahat.</p>
+                <p class="font-arabic text-xl text-amber-200 leading-relaxed pt-1">وَاجِبُ الْمُعَلِّمِ تَحْضِيرُ الدَّرْسِ وَتَقْوِيمُ الْفَهْمِ</p>
+                <p class="text-[10px] text-amber-100/80 italic">“Wājibul mu'allimi tahdhīrud darsi wa taqwīmul fahmi”</p>
+                <p class="text-[10px] text-amber-100/75">Tugas guru adalah menyiapkan pelajaran dan mengevaluasi pemahaman.</p>
             </div>
 
             <div class="w-full h-1.5 rounded-full bg-amber-950 overflow-hidden border border-amber-400/35">
@@ -1059,40 +1196,85 @@
     <div class="w-full max-w-md md:max-w-3xl lg:max-w-5xl wood-panel arabesque-frame rounded-[2rem] p-4 sm:p-6 lg:p-7 relative overflow-hidden z-10 my-2">
 
         <!-- Header -->
-        <div class="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-amber-400/30">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 rounded-2xl brass-btn flex items-center justify-center font-bold shrink-0">
-                    <i class="fa-solid fa-graduation-cap"></i>
+        <div class="mb-4 flex items-center justify-between gap-2 border-b border-amber-400/30 pb-4">
+            <div class="flex min-w-0 items-center gap-2.5">
+                <div class="gold-logo-box relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl p-0.5 ring-1 ring-amber-200/60">
+                    <img
+                        src="./logo-sma-annur.png"
+                        alt="Logo SMA An-Nur"
+                        class="h-full w-full object-contain"
+                        onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                    >
+                    <i class="fa-solid fa-graduation-cap hidden text-base text-[#2a1810]" aria-hidden="true"></i>
                 </div>
                 <div class="min-w-0">
-                    <h1 class="text-xs sm:text-sm font-extrabold text-amber-50 tracking-wide truncate">PORTAL GURU</h1>
-                    <p class="text-[10px] sm:text-xs text-amber-200/75 font-medium truncate">SMA PUNYE GAYE</p>
+                    <h1 class="truncate text-xs font-extrabold tracking-wide text-amber-50 sm:text-sm">PORTAL GURU</h1>
+                    <p class="truncate text-[10px] font-medium text-amber-200/75 sm:text-xs">SMA PUNYE GAYE</p>
                 </div>
             </div>
 
-            <div class="hidden md:flex items-center gap-1.5">
-                <button onclick="switchPage('utama')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Beranda</button>
-                <button onclick="switchPage('absen-siswa')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Absen Siswa</button>
-                <button onclick="switchPage('semua-jadwal')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Jadwal</button>
-                <button onclick="switchPage('kbm')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">KBM</button>
-                <button onclick="switchPage('izin')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Izin</button>
-                <button onclick="switchPage('informasi')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Info</button>
-            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <div class="hidden md:flex items-center gap-1.5">
+                    <button onclick="switchPage('utama')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Beranda</button>
+                    <button onclick="switchPage('absen-siswa')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Absen Siswa</button>
+                    <button onclick="switchPage('semua-jadwal')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Jadwal</button>
+                    <button onclick="switchPage('kbm')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">KBM</button>
+                    <button onclick="switchPage('izin')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Izin</button>
+                    <button onclick="switchPage('informasi')" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-100 hover:bg-amber-900/50">Info</button>
+                </div>
 
-            <button onclick="toggleSidebar()" class="md:hidden w-10 h-10 rounded-2xl wood-card text-amber-200 hover:text-amber-50 flex items-center justify-center transition-all active:scale-95 shrink-0" aria-label="Buka Menu">
-                <i class="fa-solid fa-bars text-sm"></i>
-            </button>
+                <button
+                    id="btn-burger-utama"
+                    type="button"
+                    onclick="toggleSidebar()"
+                    class="brass-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/50 text-amber-100 active:scale-95"
+                    aria-label="Buka menu"
+                >
+                    <i class="fa-solid fa-bars text-sm" aria-hidden="true"></i>
+                </button>
+            </div>
         </div>
 
-        <!-- Papan Ukiran Mahfudzot -->
-        <div class="wood-card rounded-2xl p-3.5 sm:p-4 mb-5 text-center space-y-1">
+        <!-- Papan Ukiran Mahfudzot (Disembunyikan di KBM, Absen Siswa, Form Izin & Semua Jadwal) -->
+        <div id="banner-mahfudzot" class="wood-card rounded-2xl p-3.5 sm:p-4 mb-5 text-center space-y-1">
             <div class="flex items-center justify-between text-[9px] sm:text-[10px] uppercase tracking-widest text-amber-300/85 font-bold">
                 <span><i class="fa-solid fa-feather-pointed mr-1"></i> Mahfudzot Pendidikan</span>
-                <button onclick="gantiMahfudzot()" class="text-amber-200 hover:text-amber-50 underline">Ganti</button>
+                <button onclick="gantiBannerAtas()" class="text-amber-200 hover:text-amber-50 underline">Ganti</button>
             </div>
             <p id="mahfudzot-arab" class="font-arabic text-2xl sm:text-3xl text-amber-200 leading-relaxed pt-1"></p>
             <p id="mahfudzot-latin" class="text-[10px] sm:text-xs text-amber-100/80 italic"></p>
             <p id="mahfudzot-arti" class="text-[11px] sm:text-xs text-amber-50 font-medium"></p>
+        </div>
+
+        <!-- Papan Tugas Seorang Guru dalam Bahasa Arab (Khusus Halaman KBM) -->
+        <div id="banner-tugas-guru" class="wood-card rounded-2xl p-3.5 sm:p-4 mb-5 text-center space-y-1 hidden border border-amber-400/45">
+            <div class="flex items-center justify-between text-[9px] sm:text-[10px] uppercase tracking-widest text-amber-300/90 font-bold">
+                <span><i class="fa-solid fa-chalkboard-user mr-1"></i> Tugas Seorang Guru</span>
+                <button onclick="gantiBannerAtas()" class="text-amber-200 hover:text-amber-50 underline">Ganti</button>
+            </div>
+            <p id="tugas-guru-arab" class="font-arabic text-2xl sm:text-3xl text-amber-200 leading-relaxed pt-1"></p>
+            <p id="tugas-guru-latin" class="text-[10px] sm:text-xs text-amber-100/80 italic"></p>
+            <p id="tugas-guru-arti" class="text-[11px] sm:text-xs text-amber-50 font-medium"></p>
+        </div>
+
+        <!-- Papan Nasehat Guru untuk Murid (Khusus Halaman Absen Siswa) -->
+        <div id="banner-nasehat-murid" class="wood-card rounded-2xl p-3.5 sm:p-4 mb-5 text-center space-y-1 hidden border border-amber-400/45">
+            <div class="flex items-center justify-between text-[9px] sm:text-[10px] uppercase tracking-widest text-amber-300/90 font-bold">
+                <span><i class="fa-solid fa-heart mr-1"></i> Nasehat Guru untuk Murid</span>
+                <button onclick="gantiBannerAtas()" class="text-amber-200 hover:text-amber-50 underline">Ganti</button>
+            </div>
+            <p id="nasehat-murid-arab" class="font-arabic text-2xl sm:text-3xl text-amber-200 leading-relaxed pt-1"></p>
+            <p id="nasehat-murid-arti" class="text-[11px] sm:text-xs text-amber-50 font-medium"></p>
+        </div>
+
+        <!-- Papan Mahfudzot Semangat dalam Mengajar (Khusus Halaman Semua Jadwal) -->
+        <div id="banner-mahfudzot-mengajar" class="wood-card rounded-2xl p-3.5 sm:p-4 mb-5 text-center space-y-1 hidden border border-amber-400/45">
+            <div class="flex items-center justify-between text-[9px] sm:text-[10px] uppercase tracking-widest text-amber-300/90 font-bold">
+                <span><i class="fa-solid fa-fire-flame-curved mr-1"></i> Mahfudzot Semangat Mengajar</span>
+                <button onclick="gantiBannerAtas()" class="text-amber-200 hover:text-amber-50 underline">Ganti</button>
+            </div>
+            <p id="mahfudzot-mengajar-arab" class="font-arabic text-2xl sm:text-3xl text-amber-200 leading-relaxed pt-1"></p>
+            <p id="mahfudzot-mengajar-arti" class="text-[11px] sm:text-xs text-amber-50 font-medium"></p>
         </div>
 
         <!-- Sidebar -->
@@ -1247,7 +1429,7 @@
             </div>
             <div class="wood-card rounded-2xl p-3.5 text-[11px] sm:text-xs text-amber-100/90 space-y-1">
                 <p class="font-bold text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-circle-info"></i> Panduan Pengisian KBM</p>
-                <p class="leading-relaxed">Catat ringkasan materi pembelajaran hari ini agar tersimpan di database Supabase sekolah.</p>
+                <p class="leading-relaxed">Catat ringkasan materi pembelajaran hari ini agar tersimpan di database SMA.</p>
             </div>
             <div class="space-y-3 text-xs sm:text-sm pt-1">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1273,7 +1455,7 @@
                     <textarea id="kbm-materi" rows="3" placeholder="Tuliskan pokok bahasan hari ini..." class="w-full wood-input rounded-2xl px-3.5 py-2.5 focus:outline-none"></textarea>
                 </div>
                 <button onclick="simpanKbm()" class="w-full brass-btn font-extrabold py-3 rounded-2xl transition-all flex items-center justify-center gap-1.5 active:scale-95">
-                    <i class="fa-solid fa-database"></i> Simpan ke Supabase
+                    <i class="fa-solid fa-database"></i> Simpan ke server SMA
                 </button>
             </div>
         </div>
@@ -1284,16 +1466,17 @@
                 <h2 class="text-xs sm:text-sm font-extrabold text-amber-50 uppercase tracking-wider">Form Pengajuan Izin</h2>
                 <button onclick="switchPage('utama')" class="text-xs text-amber-300 hover:underline font-bold"><i class="fa-solid fa-arrow-left mr-1"></i> Kembali</button>
             </div>
-            <div class="wood-card rounded-2xl p-3.5 text-center space-y-1 border border-amber-400/40">
-                <p class="text-[9px] uppercase tracking-widest text-amber-300/85 font-bold">
-                    <i class="fa-solid fa-star-and-crescent mr-1"></i> Kedudukan Guru
-                </p>
-                <p id="izin-gelar-arab" class="font-arabic text-xl text-amber-300 leading-snug">مُدَرِّسٌ / مُعَلِّمٌ</p>
-                <p id="izin-makna-guru" class="font-arabic text-xl text-amber-200 leading-relaxed">اَلْمُعَلِّمُ سِرَاجُ الْأُمَّةِ — Guru adalah pelita umat.</p>
+            <div class="wood-card rounded-2xl px-4 py-4 text-center space-y-2 border border-amber-400/40">
+                <div class="inline-flex items-center justify-center gap-2 text-[9px] uppercase tracking-widest text-amber-300/90 font-bold leading-none">
+                    <i class="fa-solid fa-star-and-crescent text-[11px] shrink-0"></i>
+                    <span>Kedudukan Guru</span>
+                </div>
+                <p id="izin-arab-guru" class="font-arabic text-2xl text-amber-200 leading-relaxed pt-0.5">اَلْمُعَلِّمُ سِرَاجُ الْأُمَّةِ</p>
+                <p id="izin-arti-guru" class="text-[11px] sm:text-xs text-amber-100/85">Guru adalah pelita umat.</p>
             </div>
             <div class="wood-card rounded-2xl p-3.5 text-[11px] sm:text-xs text-amber-100/90 space-y-1">
                 <p class="font-bold text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-clipboard-list"></i> Ketentuan Pengajuan Izin</p>
-                <p class="leading-relaxed">Data akan tersimpan di Supabase lalu diteruskan ke WhatsApp Guru Piket.</p>
+                <p class="leading-relaxed">Data akan tersimpan di server SMA lalu diteruskan ke WhatsApp Guru Piket.</p>
             </div>
             <div class="space-y-3 text-xs sm:text-sm pt-1">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
