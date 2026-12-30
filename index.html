@@ -310,9 +310,11 @@
         }
 
         // ==========================================
-        // KAMUS ONLINE OTOMATIS (SUPABASE + API)
+        // KAMUS ONLINE OTOMATIS (KAMUS INTI + GAS + LINGVA + FALLBACK MYMEMORY)
         // ==========================================
-        let bahasaKamusAktif = 'ar';
+        const GOOGLE_TRANSLATE_GAS_URL = 'https://script.google.com/macros/s/AKfycbxuqhLCH5F8o8HgXlWp8UMqQL7PSuiLnDzS7uqKfinevgAwbc_TSP4M1zMvIqXD-lD1fQ/exec';
+
+        let bahasaKamusAktif = 'ar'; // 'ar' | 'en' | 'id-ar' | 'id-en'
         let dataKamusCache = [];
         let debounceKamusTimer = null;
 
@@ -323,15 +325,106 @@
             { bahasa: 'en', kata: 'syllabus', latin: '/ˈsɪl.ə.bəs/', arti: 'Silabus / rencana pembelajaran', contoh: 'Please review the history syllabus.' }
         ];
 
+        const kamusIntiIdAr = {
+            'lampu': { kata: 'مِصْبَاحٌ', latin: 'miṣbāḥ (umum: لَمْبَةٌ)', arti: 'Lampu' },
+            'buku': { kata: 'كِتَابٌ', latin: 'kitāb', arti: 'Buku' },
+            'guru': { kata: 'مُدَرِّسٌ / أُسْتَاذٌ', latin: 'mudarris / ustādz', arti: 'Guru' },
+            'sekolah': { kata: 'مَدْرَسَةٌ', latin: 'madrasah', arti: 'Sekolah' },
+            'kelas': { kata: 'فَصْلٌ', latin: 'faṣl', arti: 'Kelas' },
+            'murid': { kata: 'تِلْمِيذٌ / طَالِبٌ', latin: 'tilmīdz / ṭālib', arti: 'Murid / siswa' },
+            'papan tulis': { kata: 'سَبُّورَةٌ', latin: 'sabbūrah', arti: 'Papan tulis' },
+            'meja': { kata: 'مَكْتَبٌ', latin: 'maktab', arti: 'Meja' },
+            'kursi': { kata: 'كُرْسِيٌّ', latin: 'kursiyyun', arti: 'Kursi' },
+            'minggu': { kata: 'أُسْبُوعٌ', latin: 'usbū‘', arti: 'Minggu / pekan' },
+            'hari': { kata: 'يَوْمٌ', latin: 'yawm', arti: 'Hari' },
+            'ilmu': { kata: 'عِلْمٌ', latin: '‘ilm', arti: 'Ilmu' },
+            'berjalan': { kata: 'يَمْشِي / مَشَى', latin: 'yamsyī / masyā', arti: 'Berjalan' },
+            'duduk': { kata: 'يَجْلِسُ', latin: 'yajlisu', arti: 'Duduk' },
+            'menulis': { kata: 'يَكْتُبُ', latin: 'yaktubu', arti: 'Menulis' },
+            'membaca': { kata: 'يَقْرَأُ', latin: 'yaqra’u', arti: 'Membaca' },
+            'tangan': { kata: 'يَدٌ', latin: 'yadun', arti: 'Tangan' },
+            'kaki': { kata: 'رِجْلٌ', latin: 'rijlun', arti: 'Kaki' },
+            'kepala': { kata: 'رَأْسٌ', latin: 'ra’sun', arti: 'Kepala' },
+            'mata': { kata: 'عَيْنٌ', latin: '‘aynun', arti: 'Mata' },
+            'pintu': { kata: 'بَابٌ', latin: 'bābun', arti: 'Pintu' },
+            'rumah': { kata: 'بَيْتٌ', latin: 'baytun', arti: 'Rumah' }
+        };
+
+        function normalisasiKataId(teks) {
+            return (teks || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+
+        function rapikanTeksArab(teks) {
+            return (teks || '')
+                .replace(/[!؟?]+/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 3500) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        // Ambil terjemahan via Google Apps Script (prioritas utama), lalu Lingva Translate
+        async function terjemahLingva(teks, dari, ke) {
+            if (GOOGLE_TRANSLATE_GAS_URL) {
+                try {
+                    const urlGas = `${GOOGLE_TRANSLATE_GAS_URL}?q=${encodeURIComponent(teks)}&from=${encodeURIComponent(dari)}&to=${encodeURIComponent(ke)}`;
+                    const resGas = await fetchWithTimeout(urlGas, 5000);
+                    if (resGas.ok) {
+                        const jsonGas = await resGas.json();
+                        const hasilGas = (jsonGas?.translation || '').trim();
+                        if (hasilGas && !/[\uFFFD]/.test(hasilGas)) return hasilGas;
+                    }
+                } catch (_) {
+                    // lanjut ke Lingva
+                }
+            }
+
+            const endpoints = [
+                `https://lingva.ml/api/v1/${dari}/${ke}/${encodeURIComponent(teks)}`,
+                `https://translate.plausibility.cloud/api/v1/${dari}/${ke}/${encodeURIComponent(teks)}`
+            ];
+
+            for (const url of endpoints) {
+                try {
+                    const res = await fetchWithTimeout(url, 3000);
+                    if (!res.ok) continue;
+                    const json = await res.json();
+                    const hasil = (json?.translation || '').trim();
+                    if (hasil && !/[\uFFFD]/.test(hasil)) return hasil;
+                } catch (_) {
+                    // lanjut ke endpoint cadangan
+                }
+            }
+            return '';
+        }
+
         function pilihBahasaKamus(bahasa) {
             bahasaKamusAktif = bahasa;
-            const tabAr = document.getElementById('tab-kamus-ar');
-            const tabEn = document.getElementById('tab-kamus-en');
-            const btnApi = document.getElementById('btn-cari-api-en');
+            ['ar', 'en', 'id-ar', 'id-en'].forEach(mode => {
+                const el = document.getElementById(`tab-kamus-${mode}`);
+                if (el) {
+                    el.className = `py-2 px-2 rounded-xl text-[11px] font-bold ${bahasa === mode ? 'brass-btn' : 'wood-card text-amber-100'}`;
+                }
+            });
 
-            if (tabAr) tabAr.className = `flex-1 py-2 rounded-xl text-xs font-bold ${bahasa === 'ar' ? 'brass-btn' : 'wood-card text-amber-100'}`;
-            if (tabEn) tabEn.className = `flex-1 py-2 rounded-xl text-xs font-bold ${bahasa === 'en' ? 'brass-btn' : 'wood-card text-amber-100'}`;
-            if (btnApi) btnApi.classList.toggle('hidden', bahasa !== 'en');
+            const input = document.getElementById('kamus-cari-input');
+            if (input) {
+                const placeholders = {
+                    'ar': 'Ketik kata Arab atau Indonesia (AR ↔ ID)...',
+                    'en': 'Ketik kata Inggris (EN ↔ ID)...',
+                    'id-ar': 'Ketik kata Indonesia untuk ke Arab (ID → AR)...',
+                    'id-en': 'Ketik kata Indonesia untuk ke Inggris (ID → EN)...'
+                };
+                input.placeholder = placeholders[bahasa] || 'Ketik kata...';
+            }
 
             document.getElementById('kamus-api-result')?.classList.add('hidden');
             renderDaftarKamus();
@@ -353,7 +446,7 @@
                 dataKamusCache = Array.isArray(data) && data.length > 0 ? data : kamusFallbackLokal;
                 if (statusEl) {
                     statusEl.textContent = data && data.length > 0
-                        ? `Live Supabase: ${data.length} entri`
+                        ? `Live SMA: ${data.length} entri`
                         : 'Tabel kosong — menampilkan kosakata bawaan';
                 }
             } catch (_) {
@@ -369,8 +462,14 @@
             if (!container) return;
 
             const q = (document.getElementById('kamus-cari-input')?.value || '').trim().toLowerCase();
+            const targetBahasa = (bahasaKamusAktif === 'id-ar')
+                ? 'ar'
+                : (bahasaKamusAktif === 'id-en')
+                    ? 'en'
+                    : bahasaKamusAktif;
+
             const filtered = dataKamusCache.filter(item => {
-                if (item.bahasa !== bahasaKamusAktif) return false;
+                if (item.bahasa !== targetBahasa) return false;
                 if (!q) return true;
                 return [item.kata, item.latin, item.arti, item.contoh]
                     .some(v => (v || '').toLowerCase().includes(q));
@@ -401,8 +500,15 @@
             if (debounceKamusTimer) clearTimeout(debounceKamusTimer);
             if (q.length < 2) return;
 
+            const targetBahasa = (bahasaKamusAktif === 'id-ar')
+                ? 'ar'
+                : (bahasaKamusAktif === 'id-en')
+                    ? 'en'
+                    : bahasaKamusAktif;
+
             const sudahAda = dataKamusCache.some(
-                item => item.bahasa === bahasaKamusAktif && item.kata.toLowerCase() === q.toLowerCase()
+                item => item.bahasa === targetBahasa
+                    && (item.kata.toLowerCase() === q.toLowerCase() || (item.arti || '').toLowerCase() === q.toLowerCase())
             );
             if (sudahAda) return;
 
@@ -415,23 +521,75 @@
             const statusEl = document.getElementById('kamus-status-msg');
             const box = document.getElementById('kamus-api-result');
             const autoSave = document.getElementById('kamus-auto-save')?.checked ?? true;
+            const keyId = normalisasiKataId(kata);
 
             if (statusEl) statusEl.textContent = `Mencari otomatis (${bahasaKamusAktif.toUpperCase()})...`;
 
             try {
                 let hasil = null;
+                let sumberLabel = 'API';
 
-                if (bahasaKamusAktif === 'en') {
+                if (bahasaKamusAktif === 'id-ar' && kamusIntiIdAr[keyId]) {
+                    const inti = kamusIntiIdAr[keyId];
+                    hasil = {
+                        bahasa: 'ar',
+                        kata: rapikanTeksArab(inti.kata),
+                        latin: `${inti.latin} • ID: ${kata.trim()}`,
+                        arti: kata.trim(),
+                        contoh: ''
+                    };
+                    sumberLabel = 'Kamus Inti';
+                } else if (bahasaKamusAktif === 'id-en') {
+                    const terjemahanGas = await terjemahLingva(kata, 'id', 'en');
+                    if (terjemahanGas) {
+                        hasil = { bahasa: 'en', kata: terjemahanGas, latin: `ID: ${kata.trim()}`, arti: kata.trim(), contoh: '' };
+                        sumberLabel = 'Google GAS';
+                    } else {
+                        const trRes = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=id|en`, 3500);
+                        if (!trRes.ok) throw new Error('API ID->EN gagal');
+                        const trJson = await trRes.json();
+                        const terjemahan = (trJson?.responseData?.translatedText || '').trim();
+                        const matchScore = Number(trJson?.responseData?.match ?? 0);
+                        if (terjemahan) {
+                            hasil = { bahasa: 'en', kata: terjemahan, latin: `ID: ${kata.trim()}`, arti: kata.trim(), contoh: '' };
+                            sumberLabel = matchScore < 0.6 ? 'MyMemory (Perlu Cek)' : 'MyMemory';
+                        }
+                    }
+                } else if (bahasaKamusAktif === 'id-ar') {
+                    const terjemahanGas = await terjemahLingva(kata, 'id', 'ar');
+                    if (terjemahanGas) {
+                        hasil = {
+                            bahasa: 'ar',
+                            kata: rapikanTeksArab(terjemahanGas),
+                            latin: `ID: ${kata.trim()}`,
+                            arti: kata.trim(),
+                            contoh: ''
+                        };
+                        sumberLabel = 'Google GAS';
+                    } else {
+                        const trRes = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=id|ar`, 3500);
+                        if (!trRes.ok) throw new Error('API ID->AR gagal');
+                        const trJson = await trRes.json();
+                        const terjemahanArab = rapikanTeksArab(trJson?.responseData?.translatedText || '');
+                        const matchScore = Number(trJson?.responseData?.match ?? 0);
+                        if (terjemahanArab) {
+                            hasil = {
+                                bahasa: 'ar',
+                                kata: terjemahanArab,
+                                latin: `ID: ${kata.trim()}`,
+                                arti: kata.trim(),
+                                contoh: ''
+                            };
+                            sumberLabel = matchScore < 0.6 ? 'MyMemory (Perlu Cek)' : 'MyMemory';
+                        }
+                    }
+                } else if (bahasaKamusAktif === 'en') {
                     const [dictRes, trRes] = await Promise.allSettled([
-                        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(kata)}`),
-                        fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=en|id`)
+                        fetchWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(kata)}`, 3500),
+                        terjemahLingva(kata, 'en', 'id')
                     ]);
 
-                    let phonetic = '';
-                    let definisi = '';
-                    let contoh = '';
-                    let artiId = '';
-
+                    let phonetic = '', definisi = '', contoh = '', artiId = '';
                     if (dictRes.status === 'fulfilled' && dictRes.value.ok) {
                         const json = await dictRes.value.json();
                         const entry = json[0];
@@ -440,73 +598,104 @@
                         definisi = defObj?.definition || '';
                         contoh = defObj?.example || '';
                     }
-
-                    if (trRes.status === 'fulfilled' && trRes.value.ok) {
-                        const trJson = await trRes.value.json();
-                        artiId = trJson?.responseData?.translatedText || '';
+                    if (trRes.status === 'fulfilled' && trRes.value) {
+                        artiId = trRes.value;
+                    } else {
+                        const mmRes = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=en|id`, 3500);
+                        if (mmRes.ok) {
+                            const mmJson = await mmRes.json();
+                            artiId = mmJson?.responseData?.translatedText || '';
+                        }
                     }
-
                     const artiFinal = artiId || definisi;
                     if (artiFinal) {
-                        hasil = {
-                            bahasa: 'en',
-                            kata: kata.trim(),
-                            latin: phonetic,
-                            arti: artiFinal,
-                            contoh: contoh || definisi
-                        };
+                        hasil = { bahasa: 'en', kata: kata.trim(), latin: phonetic, arti: artiFinal, contoh: contoh || definisi };
+                        sumberLabel = trRes.status === 'fulfilled' && trRes.value ? 'Google GAS' : 'API';
                     }
                 } else {
                     const isArabic = /[\u0600-\u06FF]/.test(kata);
-                    const pair = isArabic ? 'ar|id' : 'id|ar';
-                    const trRes = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=${encodeURIComponent(pair)}`);
-                    if (!trRes.ok) throw new Error('API Arab gagal');
-                    const trJson = await trRes.json();
-                    const terjemahan = (trJson?.responseData?.translatedText || '').trim();
-
-                    if (terjemahan) {
+                    if (!isArabic && kamusIntiIdAr[keyId]) {
+                        const inti = kamusIntiIdAr[keyId];
                         hasil = {
                             bahasa: 'ar',
-                            kata: isArabic ? kata.trim() : terjemahan,
-                            latin: '',
-                            arti: isArabic ? terjemahan : kata.trim(),
+                            kata: rapikanTeksArab(inti.kata),
+                            latin: `${inti.latin} • ID: ${kata.trim()}`,
+                            arti: kata.trim(),
                             contoh: ''
                         };
+                        sumberLabel = 'Kamus Inti';
+                    } else {
+                        const dari = isArabic ? 'ar' : 'id';
+                        const ke = isArabic ? 'id' : 'ar';
+                        const terjemahanGas = await terjemahLingva(kata, dari, ke);
+
+                        if (terjemahanGas) {
+                            hasil = {
+                                bahasa: 'ar',
+                                kata: isArabic ? rapikanTeksArab(kata) : rapikanTeksArab(terjemahanGas),
+                                latin: isArabic ? '' : `ID: ${kata.trim()}`,
+                                arti: isArabic ? terjemahanGas : kata.trim(),
+                                contoh: ''
+                            };
+                            sumberLabel = 'Google GAS';
+                        } else {
+                            const pair = `${dari}|${ke}`;
+                            const trRes = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=${encodeURIComponent(pair)}`, 3500);
+                            if (!trRes.ok) throw new Error('API Arab gagal');
+                            const trJson = await trRes.json();
+                            const terjemahan = (trJson?.responseData?.translatedText || '').trim();
+                            const matchScore = Number(trJson?.responseData?.match ?? 0);
+                            if (terjemahan) {
+                                hasil = {
+                                    bahasa: 'ar',
+                                    kata: isArabic ? rapikanTeksArab(kata) : rapikanTeksArab(terjemahan),
+                                    latin: isArabic ? '' : `ID: ${kata.trim()}`,
+                                    arti: isArabic ? terjemahan : kata.trim(),
+                                    contoh: ''
+                                };
+                                sumberLabel = matchScore < 0.6 ? 'MyMemory (Perlu Cek)' : 'MyMemory';
+                            }
+                        }
                     }
                 }
 
                 if (!hasil) throw new Error('Kosong');
 
+                const bolehAutoSave = autoSave && !sumberLabel.includes('Perlu Cek');
+
                 if (box) {
                     box.classList.remove('hidden');
                     box.innerHTML = `
                         <div class="flex items-center justify-between gap-2">
-                            <strong class="text-amber-200">${hasil.kata} ${hasil.latin ? `<span class="font-normal text-amber-100/75">${hasil.latin}</span>` : ''}</strong>
-                            <span class="text-[10px] text-emerald-300 font-bold">${autoSave ? 'Auto-Save Aktif' : 'Hasil API'}</span>
+                            <strong class="${hasil.bahasa === 'ar' ? 'font-arabic text-xl text-amber-200' : 'text-amber-200'}">${hasil.kata} ${hasil.latin ? `<span class="font-normal text-xs text-amber-100/75">${hasil.latin}</span>` : ''}</strong>
+                            <span class="text-[10px] ${bolehAutoSave ? 'text-emerald-300' : 'text-amber-300'} font-bold">${sumberLabel}</span>
                         </div>
                         <p class="text-amber-50">${hasil.arti}</p>
                         ${hasil.contoh ? `<p class="italic text-amber-200/80">“${hasil.contoh}”</p>` : ''}
                     `;
                 }
 
-                if (autoSave) {
+                if (bolehAutoSave) {
                     await _supabase.from('kamus_sekolah').insert([{
                         ...hasil,
                         dibuat_oleh: guruAktif || 'Auto-Bot'
                     }]);
                     await muatKamusSupabase();
                 } else {
-                    dataKamusCache = [hasil, ...dataKamusCache];
                     renderDaftarKamus();
                 }
 
-                if (statusEl) statusEl.textContent = 'Ditemukan otomatis & siap dipakai.';
+                if (statusEl) {
+                    statusEl.textContent = bolehAutoSave
+                        ? `Ditemukan (${sumberLabel}) & tersimpan otomatis.`
+                        : `Ditemukan via ${sumberLabel} — cek dulu sebelum simpan.`;
+                }
             } catch (_) {
-                if (statusEl) statusEl.textContent = 'API otomatis sedang limit/offline — pakai data tersimpan atau input manual.';
+                if (statusEl) statusEl.textContent = 'API otomatis sedang limit/offline — pakai kamus inti atau input manual.';
             }
         }
 
-        async function cariKamusInggrisAPI() {
+        async function cariKamusManualAPI() {
             const kata = (document.getElementById('kamus-cari-input')?.value || '').trim();
             if (!kata) return;
             await cariKamusOtomatis(kata);
@@ -523,9 +712,17 @@
                 return;
             }
 
+            const bahasaSimpan = (bahasaKamusAktif === 'id-ar')
+                ? 'ar'
+                : (bahasaKamusAktif === 'id-en')
+                    ? 'en'
+                    : bahasaKamusAktif;
+
+            const kataFinal = bahasaSimpan === 'ar' ? rapikanTeksArab(kata) : kata;
+
             const { error } = await _supabase.from('kamus_sekolah').insert([{
-                bahasa: bahasaKamusAktif,
-                kata,
+                bahasa: bahasaSimpan,
+                kata: kataFinal,
                 latin,
                 arti,
                 contoh,
@@ -1838,12 +2035,18 @@
             </div>
 
             <div class="wood-card rounded-2xl p-3.5 space-y-3">
-                <div class="flex gap-2">
-                    <button id="tab-kamus-ar" onclick="pilihBahasaKamus('ar')" class="flex-1 py-2 rounded-xl text-xs font-bold brass-btn">
-                        Arab (AR ↔ ID)
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <button id="tab-kamus-ar" onclick="pilihBahasaKamus('ar')" class="py-2 px-2 rounded-xl text-[11px] font-bold brass-btn">
+                        AR ↔ ID
                     </button>
-                    <button id="tab-kamus-en" onclick="pilihBahasaKamus('en')" class="flex-1 py-2 rounded-xl text-xs font-bold wood-card text-amber-100">
-                        Inggris (EN ↔ ID)
+                    <button id="tab-kamus-en" onclick="pilihBahasaKamus('en')" class="py-2 px-2 rounded-xl text-[11px] font-bold wood-card text-amber-100">
+                        EN ↔ ID
+                    </button>
+                    <button id="tab-kamus-id-ar" onclick="pilihBahasaKamus('id-ar')" class="py-2 px-2 rounded-xl text-[11px] font-bold wood-card text-amber-100">
+                        ID → AR
+                    </button>
+                    <button id="tab-kamus-id-en" onclick="pilihBahasaKamus('id-en')" class="py-2 px-2 rounded-xl text-[11px] font-bold wood-card text-amber-100">
+                        ID → EN
                     </button>
                 </div>
 
@@ -1852,11 +2055,11 @@
                         type="text"
                         id="kamus-cari-input"
                         oninput="onInputKamusOtomatis()"
-                        placeholder="Ketik kata (otomatis cari di server SMA & API)..."
+                        placeholder="Ketik kata Arab atau Indonesia (AR ↔ ID)..."
                         class="flex-1 wood-input rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none"
                     >
-                    <button id="btn-cari-api-en" onclick="cariKamusInggrisAPI()" class="hidden brass-btn px-4 rounded-2xl text-xs font-bold shrink-0">
-                        Cek API EN
+                    <button id="btn-cari-api-kamus" onclick="cariKamusManualAPI()" class="brass-btn px-4 rounded-2xl text-xs font-bold shrink-0">
+                        Cek API
                     </button>
                 </div>
 
@@ -1867,6 +2070,20 @@
                         Auto-simpan ke server SMA
                     </label>
                 </div>
+
+                <details class="wood-card rounded-2xl px-3.5 py-2.5 text-[11px] text-amber-100/90 border border-amber-400/35">
+                    <summary class="cursor-pointer font-bold text-amber-200 flex items-center justify-between list-none">
+                        <span><i class="fa-solid fa-circle-question mr-1.5 text-amber-300"></i>Panduan Singkat Pakai Kamus</span>
+                        <span class="text-[10px] text-amber-200/70 font-normal">Buka</span>
+                    </summary>
+                    <ol class="list-decimal list-inside space-y-1.5 mt-2.5 pt-2 border-t border-amber-400/20 text-amber-100/85 leading-relaxed">
+                        <li>Pilih arah bahasa (<b>AR ↔ ID</b>, <b>EN ↔ ID</b>, <b>ID → AR</b>, atau <b>ID → EN</b>).</li>
+                        <li>Ketik kata: yang sudah ada di daftar langsung muncul tanpa klik <b>Cek API</b>; tekan <b>Salin</b> bila perlu.</li>
+                        <li>Untuk kata baru, tunggu sebentar (otomatis cari) atau klik <b>Cek API</b> jika ingin memaksa cek ulang.</li>
+                        <li>Atur <b>Auto-simpan</b> sesuai kebutuhan; bila perlu koreksi/harakat, isi form manual lalu <b>Simpan ke Tabel kamus_sekolah</b>.</li>
+                    </ol>
+                </details>
+
                 <div id="kamus-api-result" class="hidden wood-card rounded-2xl p-3 text-xs space-y-1.5 border border-amber-400/50"></div>
             </div>
 
