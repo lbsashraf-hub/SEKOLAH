@@ -543,7 +543,7 @@
                     const terjemahanGas = await terjemahLingva(kata, 'id', 'en');
                     if (terjemahanGas) {
                         hasil = { bahasa: 'en', kata: terjemahanGas, latin: `ID: ${kata.trim()}`, arti: kata.trim(), contoh: '' };
-                        sumberLabel = 'Google GAS';
+                        sumberLabel = 'Translete Daeng Ashraf';
                     } else {
                         const trRes = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=id|en`, 3500);
                         if (!trRes.ok) throw new Error('API ID->EN gagal');
@@ -565,7 +565,7 @@
                             arti: kata.trim(),
                             contoh: ''
                         };
-                        sumberLabel = 'Google GAS';
+                        sumberLabel = 'translete Daeng Ashraf';
                     } else {
                         const trRes = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=id|ar`, 3500);
                         if (!trRes.ok) throw new Error('API ID->AR gagal');
@@ -610,7 +610,7 @@
                     const artiFinal = artiId || definisi;
                     if (artiFinal) {
                         hasil = { bahasa: 'en', kata: kata.trim(), latin: phonetic, arti: artiFinal, contoh: contoh || definisi };
-                        sumberLabel = trRes.status === 'fulfilled' && trRes.value ? 'Google GAS' : 'API';
+                        sumberLabel = trRes.status === 'fulfilled' && trRes.value ? 'Translete Daeng Ashraf' : 'API';
                     }
                 } else {
                     const isArabic = /[\u0600-\u06FF]/.test(kata);
@@ -637,7 +637,7 @@
                                 arti: isArabic ? terjemahanGas : kata.trim(),
                                 contoh: ''
                             };
-                            sumberLabel = 'Google GAS';
+                            sumberLabel = 'Translete Daeng Ashraf';
                         } else {
                             const pair = `${dari}|${ke}`;
                             const trRes = await fetchWithTimeout(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(kata)}&langpair=${encodeURIComponent(pair)}`, 3500);
